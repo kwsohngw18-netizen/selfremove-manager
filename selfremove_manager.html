@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Self Remove — Blog Manager</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap');
+:root{
+  --bg:#0d0d0d;--surface:#161616;--s2:#1e1e1e;--s3:#242424;
+  --border:#2a2a2a;--border2:#333;
+  --accent:#e8ff47;--adim:rgba(232,255,71,0.08);--aborder:rgba(232,255,71,0.25);
+  --text:#e8e8e0;--muted:#666660;--muted2:#444440;
+  --green:#4ade80;--red:#ff6b6b;--blue:#47c8ff;--orange:#fb923c;--purple:#a78bfa;--pink:#f472b6;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+button{cursor:pointer;font-family:'Noto Sans KR',sans-serif;}
+input,textarea,select{font-family:'Noto Sans KR',sans-serif;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* API OVERLAY */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:999;display:flex;align-items:center;justify-content:center;}
+.overlay.hide{display:none;}
+.api-box{background:var(--surface);border:1px solid var(--border);padding:2.5rem;width:440px;max-width:92vw;}
+.api-logo{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--accent);letter-spacing:.1em;margin-bottom:1.5rem;}
+.api-t{font-size:1.1rem;font-weight:700;margin-bottom:.4rem;}
+.api-d{font-size:.77rem;color:var(--muted);line-height:1.7;margin-bottom:1.5rem;}
+.api-inp{width:100%;background:var(--s2);border:1px solid var(--border);color:var(--text);padding:.7rem .9rem;font-family:'JetBrains Mono',monospace;font-size:.78rem;outline:none;border-radius:2px;margin-bottom:.7rem;}
+.api-inp:focus{border-color:var(--accent);}
+.api-sub{width:100%;background:var(--accent);color:#000;border:none;padding:.8rem;font-family:'JetBrains Mono',monospace;font-size:.78rem;font-weight:700;letter-spacing:.08em;border-radius:2px;margin-bottom:.7rem;}
+.api-sub:hover{background:#d4e840;}
+.api-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.7rem;}
+.api-row input{width:16px;height:16px;accent-color:var(--accent);}
+.api-row label{font-size:.7rem;color:var(--muted);}
+.api-note{font-size:.67rem;color:var(--muted);line-height:1.8;background:var(--s2);padding:.8rem;border-radius:2px;}
+.api-note a{color:var(--accent);text-decoration:none;}
+
+/* TOPBAR */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);height:52px;display:flex;align-items:center;padding:0 1.5rem;gap:1rem;flex-shrink:0;}
+.t-logo{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--accent);letter-spacing:.1em;margin-right:auto;}
+.t-stat{font-size:.65rem;font-family:'JetBrains Mono',monospace;color:var(--muted);background:var(--s2);padding:3px 10px;border:1px solid var(--border);border-radius:2px;}
+.t-stat span{color:var(--text);}
+.t-btn{font-size:.65rem;font-family:'JetBrains Mono',monospace;color:var(--muted);background:transparent;border:1px solid var(--border);padding:3px 10px;border-radius:2px;transition:all .15s;}
+.t-btn:hover{border-color:var(--accent);color:var(--accent);}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:.3rem;}
+.dot.g{background:var(--green);}
+.dot.r{background:var(--red);}
+
+/* NAV */
+.nav{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--surface);}
+.nav-item{padding:.6rem 1.2rem;font-size:.72rem;font-family:'JetBrains Mono',monospace;color:var(--muted);background:none;border:none;border-bottom:2px solid transparent;letter-spacing:.05em;transition:all .15s;white-space:nowrap;}
+.nav-item:hover{color:var(--text);}
+.nav-item.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* MAIN */
+.body{flex:1;overflow:hidden;display:flex;}
+.page{display:none;flex:1;overflow-y:auto;padding:1.5rem;}
+.page.active{display:block;}
+
+/* CARDS */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:1.5rem;}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:1.5rem;}
+.card{background:var(--surface);padding:1.2rem 1.5rem;}
+.c-label{font-size:.65rem;font-family:'JetBrains Mono',monospace;color:var(--muted);letter-spacing:.08em;margin-bottom:.4rem;}
+.c-val{font-family:'JetBrains Mono',monospace;font-size:1.8rem;font-weight:700;line-height:1;}
+.c-sub{font-size:.7rem;color:var(--muted);margin-top:.3rem;}
+.c-trend{font-size:.68rem;margin-top:.2rem;}
+.up{color:var(--green);}
+.dn{color:var(--red);}
+
+/* SECTION */
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;padding-bottom:.7rem;border-bottom:1px solid var(--border);}
+.sec-t{font-size:.95rem;font-weight:700;}
+.sec-sub{font-size:.68rem;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.badge{font-size:.6rem;padding:2px 7px;border-radius:2px;font-family:'JetBrains Mono',monospace;}
+.badge-g{background:rgba(74,222,128,.12);color:var(--green);}
+.badge-o{background:rgba(251,146,60,.12);color:var(--orange);}
+.badge-r{background:rgba(255,107,107,.12);color:var(--red);}
+.badge-b{background:rgba(71,200,255,.12);color:var(--blue);}
+.badge-p{background:rgba(167,139,250,.12);color:var(--purple);}
+.badge-y{background:var(--adim);color:var(--accent);border:1px solid var(--aborder);}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:.78rem;}
+.tbl th{background:var(--s2);padding:.55rem .8rem;text-align:left;font-size:.65rem;font-family:'JetBrains Mono',monospace;color:var(--muted);letter-spacing:.06em;border-bottom:1px solid var(--border);font-weight:400;}
+.tbl td{padding:.6rem .8rem;border-bottom:1px solid var(--border);vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:var(--s2);}
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);margin-bottom:1.5rem;overflow-x:auto;}
+
+/* PROGRESS */
+.prog-wrap{background:var(--s2);height:6px;border-radius:3px;overflow:hidden;margin-top:.4rem;}
+.prog{height:100%;border-radius:3px;transition:width .6s ease;}
+
+/* BUTTONS */
+.btn{font-size:.72rem;padding:.45rem .9rem;border:1px solid var(--border);background:var(--s2);color:var(--text);border-radius:2px;transition:all .15s;font-family:'JetBrains Mono',monospace;}
+.btn:hover{border-color:var(--accent);color:var(--accent);}
+.btn-primary{background:var(--accent);color:#000;border-color:var(--accent);font-weight:700;}
+.btn-primary:hover{background:#d4e840;border-color:#d4e840;color:#000;}
+.btn-sm{font-size:.65rem;padding:.3rem .6rem;}
+
+/* FORM */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-bottom:.8rem;}
+.form-row.full{grid-template-columns:1fr;}
+.form-group{display:flex;flex-direction:column;gap:.3rem;}
+.form-label{font-size:.68rem;color:var(--muted);}
+.form-input{background:var(--s2);border:1px solid var(--border);color:var(--text);padding:.55rem .75rem;font-size:.8rem;outline:none;border-radius:2px;transition:border-color .2s;}
+.form-input:focus{border-color:var(--accent);}
+.form-textarea{resize:vertical;min-height:80px;line-height:1.6;}
+select.form-input option{background:var(--s2);}
+
+/* CHECKLIST */
+.check-list{background:var(--surface);border:1px solid var(--border);margin-bottom:1.5rem;}
+.check-sec{border-bottom:1px solid var(--border);}
+.check-sec:last-child{border-bottom:none;}
+.check-sec-hd{padding:.7rem 1rem;background:var(--s2);font-size:.67rem;font-family:'JetBrains Mono',monospace;color:var(--muted);letter-spacing:.08em;}
+.check-row{display:flex;align-items:center;gap:.7rem;padding:.55rem 1rem;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s;}
+.check-row:last-child{border-bottom:none;}
+.check-row:hover{background:var(--s2);}
+.check-row.done{opacity:.5;}
+.check-row.done .cr-text{text-decoration:line-through;}
+.chk{width:16px;height:16px;border:1px solid var(--border2);border-radius:2px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;font-size:10px;color:#000;}
+.check-row.done .chk{background:var(--green);border-color:var(--green);}
+.cr-text{font-size:.78rem;flex:1;}
+.cr-tag{font-size:.6rem;padding:1px 6px;border-radius:2px;font-family:'JetBrains Mono',monospace;flex-shrink:0;}
+
+/* GENERATOR PANEL */
+.gen-layout{display:grid;grid-template-columns:300px 1fr;gap:0;height:calc(100vh - 148px);margin:-1.5rem;}
+.gen-left{border-right:1px solid var(--border);background:var(--surface);overflow-y:auto;padding:0;}
+.gen-right{overflow:hidden;display:flex;flex-direction:column;}
+.gen-sec{border-bottom:1px solid var(--border);padding:.9rem 1.1rem;}
+.gen-sec-t{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--muted);letter-spacing:.1em;margin-bottom:.6rem;text-transform:uppercase;}
+.g-inp{width:100%;background:var(--s2);border:1px solid var(--border);color:var(--text);padding:.5rem .7rem;font-size:.78rem;outline:none;border-radius:2px;transition:border-color .2s;font-family:'Noto Sans KR',sans-serif;}
+.g-inp:focus{border-color:var(--accent);}
+.g-ta{resize:vertical;min-height:80px;line-height:1.6;}
+.g-lbl{font-size:.65rem;color:var(--muted);margin-bottom:.3rem;display:block;}
+.g-ig{margin-bottom:.6rem;}
+.g-ig:last-child{margin-bottom:0;}
+.tags{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.25rem;}
+.t{font-size:.6rem;padding:2px 6px;background:var(--s2);border:1px solid var(--border);color:var(--muted);font-family:'JetBrains Mono',monospace;cursor:pointer;border-radius:2px;transition:all .15s;}
+.t.on{background:var(--adim);border-color:var(--accent);color:var(--accent);}
+.rrow{display:flex;gap:.3rem;}
+.ro2{flex:1;}
+.ro2 input{display:none;}
+.ro2 label{display:block;padding:.4rem;text-align:center;font-size:.65rem;border:1px solid var(--border);cursor:pointer;background:var(--s2);border-radius:2px;font-family:'JetBrains Mono',monospace;transition:all .15s;}
+.ro2 input:checked+label{background:var(--adim);border-color:var(--accent);color:var(--accent);}
+.gbtn{margin:.9rem 1.1rem;background:var(--accent);color:#000;border:none;padding:.8rem;font-family:'JetBrains Mono',monospace;font-size:.75rem;font-weight:700;letter-spacing:.08em;width:calc(100% - 2.2rem);border-radius:2px;transition:all .2s;}
+.gbtn:hover{background:#d4e840;}
+.gbtn:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;}
+.out-hd{border-bottom:1px solid var(--border);padding:.55rem 1.1rem;display:flex;align-items:center;justify-content:space-between;background:var(--surface);flex-shrink:0;}
+.out-hd-t{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted);}
+.out-body{flex:1;overflow-y:auto;padding:1.2rem;}
+.out-txt{font-size:.82rem;line-height:1.9;white-space:pre-wrap;word-break:break-word;display:none;}
+.out-txt.vis{display:block;}
+.ph2{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:.7rem;color:var(--muted);}
+.ph2-ico{font-size:2rem;color:var(--border);}
+.ph2-t{font-size:.78rem;text-align:center;line-height:1.8;}
+.ld{display:none;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:1rem;}
+.ld.vis{display:flex;}
+.lb-w{width:160px;height:2px;background:var(--border);overflow:hidden;border-radius:1px;}
+.lb{height:100%;background:var(--accent);animation:lani 1.3s ease-in-out infinite;border-radius:1px;}
+@keyframes lani{0%{width:0;margin-left:0}50%{width:60%;margin-left:20%}100%{width:0;margin-left:100%}}
+.ld-t{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted);letter-spacing:.1em;}
+.cur{display:inline-block;width:2px;height:1em;background:var(--accent);animation:bl .7s infinite;vertical-align:text-bottom;margin-left:1px;}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:0}}
+
+/* CALENDAR */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:1.5rem;}
+.cal-hd{background:var(--s2);padding:.5rem;text-align:center;font-size:.62rem;font-family:'JetBrains Mono',monospace;color:var(--muted);}
+.cal-day{background:var(--surface);padding:.5rem;min-height:70px;cursor:pointer;transition:background .15s;position:relative;}
+.cal-day:hover{background:var(--s2);}
+.cal-day.other{opacity:.3;}
+.cal-day.today{background:var(--adim);}
+.cal-day.today .cal-num{color:var(--accent);}
+.cal-num{font-size:.72rem;font-family:'JetBrains Mono',monospace;color:var(--muted);margin-bottom:.3rem;}
+.cal-post{font-size:.58rem;background:var(--adim);border:1px solid var(--aborder);color:var(--accent);padding:1px 4px;border-radius:2px;margin-bottom:2px;truncate:ellipsis;overflow:hidden;white-space:nowrap;max-width:100%;}
+.cal-post.naver{background:rgba(71,200,255,.08);border-color:rgba(71,200,255,.25);color:var(--blue);}
+
+/* POST TRACKER */
+.series-block{background:var(--surface);border:1px solid var(--border);margin-bottom:1rem;overflow:hidden;}
+.series-hd{padding:.8rem 1rem;background:var(--s2);display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
+.series-hd-l{display:flex;align-items:center;gap:.7rem;}
+.series-name{font-size:.82rem;font-weight:700;}
+.series-body{display:none;padding:.5rem 0;}
+.series-body.open{display:block;}
+.post-row{display:grid;grid-template-columns:30px 1fr auto auto auto;align-items:center;gap:.7rem;padding:.5rem 1rem;border-bottom:1px solid var(--border);font-size:.75rem;}
+.post-row:last-child{border-bottom:none;}
+.post-num{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);}
+.post-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.s-pub{background:var(--green);}
+.s-sch{background:var(--orange);}
+.s-draft{background:var(--muted);}
+
+/* REVENUE */
+.rev-chart{display:grid;gap:.5rem;margin-bottom:1.5rem;}
+.rev-row{display:grid;grid-template-columns:120px 1fr 90px;align-items:center;gap:.8rem;}
+.rev-lbl{font-size:.72rem;color:var(--muted);}
+.rev-bar-w{background:var(--s2);border:1px solid var(--border);height:28px;position:relative;overflow:hidden;}
+.rev-bar{height:100%;display:flex;align-items:center;padding-left:.5rem;font-size:.65rem;font-family:'JetBrains Mono',monospace;transition:width 1s ease;}
+.rev-val{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--accent);text-align:right;}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:500;display:none;align-items:center;justify-content:center;}
+.modal-bg.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);width:520px;max-width:92vw;max-height:85vh;overflow-y:auto;}
+.modal-hd{padding:1rem 1.2rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.modal-t{font-size:.9rem;font-weight:700;}
+.modal-cls{background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer;}
+.modal-body{padding:1.2rem;}
+.modal-ft{padding:.8rem 1.2rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:.5rem;}
+
+/* NOTIFICATION */
+.notif{position:fixed;top:60px;right:1rem;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--green);padding:.7rem 1rem;font-size:.75rem;z-index:600;transform:translateX(110%);transition:transform .3s ease;max-width:280px;}
+.notif.show{transform:translateX(0);}
+.notif.error{border-left-color:var(--red);}
+
+@media(max-width:768px){
+  .gen-layout{grid-template-columns:1fr;height:auto;}
+  .gen-left{max-height:45vh;}
+  .form-row{grid-template-columns:1fr;}
+  .cal-post{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- API OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="api-box">
+    <div class="api-logo">SELF REMOVE / BLOG MANAGER</div>
+    <div class="api-t">API 키 설정</div>
+    <div class="api-d">Anthropic API 키를 입력해야 AI 기능을 사용할 수 있습니다.<br>키는 이 브라우저에만 저장됩니다.</div>
+    <input type="password" class="api-inp" id="apiInp" placeholder="sk-ant-api03-..." />
+    <div class="api-row"><input type="checkbox" id="saveK" checked><label for="saveK">이 브라우저에 키 저장</label></div>
+    <button class="api-sub" onclick="saveKey()">저장하고 시작 →</button>
+    <div class="api-note">
+      발급: <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → API Keys → Create Key<br>
+      요금: 글 1편 ≈ 15~45원 / 신규 $5 무료 크레딧 제공
+    </div>
+  </div>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="t-logo">SELF REMOVE / MANAGER</div>
+  <div class="t-stat"><span id="statPosts">67</span>편 발행</div>
+  <div class="t-stat">애드센스 <span id="statAds" style="color:var(--orange)">심사중</span></div>
+  <div class="t-stat">월 방문자 <span id="statVisit">1,046</span></div>
+  <button class="t-btn" onclick="showOverlay()"><span class="dot" id="apiDot" style="background:var(--red)"></span>API</button>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <button class="nav-item active" onclick="nav('dashboard')">대시보드</button>
+  <button class="nav-item" onclick="nav('generator')">글 생성</button>
+  <button class="nav-item" onclick="nav('posts')">글 관리</button>
+  <button class="nav-item" onclick="nav('calendar')">발행 캘린더</button>
+  <button class="nav-item" onclick="nav('checklist')">자가점검</button>
+  <button class="nav-item" onclick="nav('revenue')">수익 추적</button>
+  <button class="nav-item" onclick="nav('settings')">설정</button>
+</div>
+
+<div class="body">
+
+  <!-- ===== DASHBOARD ===== -->
+  <div class="page active" id="page-dashboard">
+    <div class="grid3">
+      <div class="card"><div class="c-label">총 발행 글</div><div class="c-val" style="color:var(--accent)">67</div><div class="c-sub">For Nclex 42 · Clinical 14 · Drugs 10 · Diseases 1</div></div>
+      <div class="card"><div class="c-label">이번 달 조회수</div><div class="c-val">365</div><div class="c-trend up">↑ 목표 대비 3.65%</div></div>
+      <div class="card"><div class="c-label">누적 방문자</div><div class="c-val">1,046</div><div class="c-sub">모바일 70.1% · PC 29.9%</div></div>
+      <div class="card"><div class="c-label">애드센스</div><div class="c-val" style="color:var(--orange);font-size:1.2rem">심사중</div><div class="c-sub">4/24 재신청 · 결과 대기</div></div>
+      <div class="card"><div class="c-label">네이버 블로그</div><div class="c-val" style="color:var(--blue);font-size:1.2rem">운영중</div><div class="c-sub">애드포스트 신청 준비 중</div></div>
+      <div class="card"><div class="c-label">현재 월 수익</div><div class="c-val" style="color:var(--red)">0원</div><div class="c-sub">목표 100만원</div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem;">
+      <div>
+        <div class="sec-hd"><div class="sec-t">시리즈 진행 현황</div></div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>시리즈</th><th>완료</th><th>예정</th><th>진행률</th></tr></thead>
+            <tbody>
+              <tr><td>Nervous System</td><td><span class="badge badge-g">14</span></td><td>0</td><td><div class="prog-wrap"><div class="prog" style="width:100%;background:var(--green)"></div></div></td></tr>
+              <tr><td>Urinary & Renal</td><td><span class="badge badge-g">9</span></td><td>0</td><td><div class="prog-wrap"><div class="prog" style="width:100%;background:var(--green)"></div></div></td></tr>
+              <tr><td>Pharmacology</td><td><span class="badge badge-g">10</span></td><td>0</td><td><div class="prog-wrap"><div class="prog" style="width:100%;background:var(--green)"></div></div></td></tr>
+              <tr><td>Blood Thinners</td><td><span class="badge badge-g">4</span></td><td>0</td><td><div class="prog-wrap"><div class="prog" style="width:100%;background:var(--green)"></div></div></td></tr>
+              <tr><td>ABGA</td><td><span class="badge badge-g">6</span></td><td>0</td><td><div class="prog-wrap"><div class="prog" style="width:100%;background:var(--green)"></div></div></td></tr>
+              <tr><td>Cardiovascular</td><td><span class="badge badge-o">0</span></td><td>14</td><td><div class="prog-wrap"><div class="prog" style="width:0%;background:var(--orange)"></div></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="sec-hd"><div class="sec-t">즉시 해야 할 것</div></div>
+        <div class="check-list">
+          <div class="check-sec">
+            <div class="check-sec-hd">// 오늘</div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">Ads.txt 파일 추가 (티스토리 플러그인)</div><span class="cr-tag badge-r">긴급</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">블로그 소개글 통일 확인</div><span class="cr-tag badge-r">긴급</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">서치콘솔 오늘 발행 글 색인 요청</div><span class="cr-tag badge-o">매일</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">네이버 블로그 요약본 발행 (10:00)</div><span class="cr-tag badge-o">매일</span></div>
+          </div>
+          <div class="check-sec">
+            <div class="check-sec-hd">// 이번 주</div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">NCSBN Test Plan PDF 다운로드</div><span class="cr-tag badge-b">중요</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">기존 글 썸네일 교체 (신경계 14편)</div><span class="cr-tag badge-b">중요</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">네이버 카테고리 구성 완료</div><span class="cr-tag badge-b">중요</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-hd"><div class="sec-t">수익 목표 현황</div><div class="sec-sub">목표: 월 100만원 / 현재: 0원</div></div>
+    <div class="rev-chart">
+      <div class="rev-row"><div class="rev-lbl">애드센스</div><div class="rev-bar-w"><div class="rev-bar" style="width:0%;background:linear-gradient(90deg,rgba(232,255,71,.3),rgba(232,255,71,.05))">승인 대기</div></div><div class="rev-val">→ 20만</div></div>
+      <div class="rev-row"><div class="rev-lbl">애드포스트</div><div class="rev-bar-w"><div class="rev-bar" style="width:0%;background:linear-gradient(90deg,rgba(71,200,255,.3),rgba(71,200,255,.05))">준비중</div></div><div class="rev-val">→ 10만</div></div>
+      <div class="rev-row"><div class="rev-lbl">전자책</div><div class="rev-bar-w"><div class="rev-bar" style="width:0%;background:linear-gradient(90deg,rgba(167,139,250,.3),rgba(167,139,250,.05))">8월 출시</div></div><div class="rev-val">→ 35만</div></div>
+      <div class="rev-row"><div class="rev-lbl">강의</div><div class="rev-bar-w"><div class="rev-bar" style="width:0%;background:linear-gradient(90deg,rgba(74,222,128,.3),rgba(74,222,128,.05))">11월 출시</div></div><div class="rev-val">→ 30만</div></div>
+      <div class="rev-row"><div class="rev-lbl">스터디</div><div class="rev-bar-w"><div class="rev-bar" style="width:0%;background:linear-gradient(90deg,rgba(251,146,60,.3),rgba(251,146,60,.05))">9월 개설</div></div><div class="rev-val">→ 15만</div></div>
+    </div>
+  </div>
+
+  <!-- ===== GENERATOR ===== -->
+  <div class="page" id="page-generator">
+    <div class="gen-layout">
+      <div class="gen-left">
+        <div id="genModeTabs" style="display:flex;border-bottom:1px solid var(--border);">
+          <button style="flex:1;padding:.55rem;font-size:.65rem;font-family:'JetBrains Mono',monospace;background:none;border:none;border-bottom:2px solid var(--accent);color:var(--accent);cursor:pointer;" onclick="gmode('new',this)">새 글</button>
+          <button style="flex:1;padding:.55rem;font-size:.65rem;font-family:'JetBrains Mono',monospace;background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);cursor:pointer;" onclick="gmode('edit',this)">수정</button>
+          <button style="flex:1;padding:.55rem;font-size:.65rem;font-family:'JetBrains Mono',monospace;background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);cursor:pointer;" onclick="gmode('check',this)">점검</button>
+        </div>
+
+        <div id="gNew">
+          <div class="gen-sec">
+            <div class="gen-sec-t">주제</div>
+            <div class="g-ig"><input type="text" class="g-inp" id="gTopic" placeholder="예: 뇌졸중, Digoxin 독성..."/></div>
+            <div class="g-ig"><textarea class="g-inp g-ta" id="gContent" rows="4" placeholder="파일 내용, 핵심 포인트..."></textarea></div>
+          </div>
+          <div class="gen-sec">
+            <div class="gen-sec-t">설정</div>
+            <div class="g-ig"><label class="g-lbl">카테고리</label>
+              <select class="g-inp" id="gCat">
+                <option>For Nclex — Nervous System</option>
+                <option>For Nclex — ABGA</option>
+                <option>For Nclex — Urinary & Renal</option>
+                <option>For Nclex — Pharmacology</option>
+                <option>For Nclex — Blood Thinners</option>
+                <option>For Nclex — NCLEX 사고 구조</option>
+                <option>Clinical Basics — 전해질</option>
+                <option>On Drugs</option>
+                <option>On Diseases</option>
+              </select>
+            </div>
+            <div class="g-ig"><label class="g-lbl">유형</label>
+              <div class="rrow">
+                <div class="ro2"><input type="radio" name="gt" id="gt1" value="full" checked><label for="gt1">전체 글</label></div>
+                <div class="ro2"><input type="radio" name="gt" id="gt2" value="naver"><label for="gt2">네이버</label></div>
+                <div class="ro2"><input type="radio" name="gt" id="gt3" value="q"><label for="gt3">문제만</label></div>
+              </div>
+            </div>
+            <div class="g-ig"><input type="text" class="g-inp" id="gPrev" placeholder="이전 글 제목..."/></div>
+            <div class="g-ig"><input type="text" class="g-inp" id="gNext" placeholder="다음 글 예고..."/></div>
+          </div>
+          <div class="gen-sec">
+            <div class="gen-sec-t">추가 생성</div>
+            <div class="rrow">
+              <div class="ro2"><input type="radio" name="ge" id="ge1" value="none" checked><label for="ge1">없음</label></div>
+              <div class="ro2"><input type="radio" name="ge" id="ge2" value="canva"><label for="ge2">Canva</label></div>
+              <div class="ro2"><input type="radio" name="ge" id="ge3" value="both"><label for="ge3">둘 다</label></div>
+            </div>
+          </div>
+          <button class="gbtn" id="gBtn" onclick="doGenerate()">글 생성 시작 →</button>
+        </div>
+
+        <div id="gEdit" style="display:none;">
+          <div class="gen-sec">
+            <div class="gen-sec-t">기존 글 붙여넣기</div>
+            <textarea class="g-inp g-ta" id="gEditTxt" rows="10" placeholder="수정할 글 붙여넣기..."></textarea>
+          </div>
+          <div class="gen-sec">
+            <div class="gen-sec-t">수정 유형</div>
+            <div class="rrow">
+              <div class="ro2"><input type="radio" name="et" id="et1" value="full" checked><label for="et1">전체</label></div>
+              <div class="ro2"><input type="radio" name="et" id="et2" value="style"><label for="et2">문체만</label></div>
+              <div class="ro2"><input type="radio" name="et" id="et3" value="add"><label for="et3">보강</label></div>
+            </div>
+            <div class="g-ig" style="margin-top:.5rem;"><textarea class="g-inp" id="gEditInst" rows="2" placeholder="추가 지시사항..."></textarea></div>
+          </div>
+          <button class="gbtn" id="eBtn" onclick="doEdit()">수정 시작 →</button>
+        </div>
+
+        <div id="gCheck" style="display:none;">
+          <div class="gen-sec">
+            <div class="gen-sec-t">점검할 글</div>
+            <textarea class="g-inp g-ta" id="gCheckTxt" rows="14" placeholder="자가점검할 글 붙여넣기..."></textarea>
+          </div>
+          <button class="gbtn" id="cBtn" onclick="doCheck()">자가점검 시작 →</button>
+        </div>
+      </div>
+
+      <div class="gen-right">
+        <div style="display:flex;border-bottom:1px solid var(--border);">
+          <button class="nav-item active" id="otMain" onclick="switchOT('main',this)" style="font-size:.65rem;padding:.5rem .9rem;">결과</button>
+          <button class="nav-item" id="otCanva" onclick="switchOT('canva',this)" style="display:none;font-size:.65rem;padding:.5rem .9rem;">Canva</button>
+          <button class="nav-item" id="otCheck" onclick="switchOT('check',this)" style="display:none;font-size:.65rem;padding:.5rem .9rem;">점검 결과</button>
+        </div>
+        <div class="out-hd">
+          <span class="out-hd-t" id="outTok"></span>
+          <div style="display:flex;gap:.4rem;">
+            <button class="btn btn-sm" id="cpyBtn" disabled onclick="copyMain()">복사</button>
+            <button class="btn btn-sm" id="clrBtn" disabled onclick="clearGen()">초기화</button>
+          </div>
+        </div>
+        <div class="out-body" id="outBody">
+          <div class="ph2" id="ph2"><div class="ph2-ico">✦</div><div class="ph2-t">주제를 입력하고<br>생성 버튼을 누르세요.</div></div>
+          <div class="ld" id="ldg"><div class="lb-w"><div class="lb"></div></div><div class="ld-t" id="ldTxt">GENERATING...</div></div>
+          <div class="out-txt" id="outMain"></div>
+          <div style="display:none;" id="outCanvaDiv"></div>
+          <div style="display:none;" id="outCheckDiv"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== POSTS ===== -->
+  <div class="page" id="page-posts">
+    <div class="sec-hd">
+      <div class="sec-t">글 관리 <span class="badge badge-y">67편</span></div>
+      <button class="btn btn-primary btn-sm" onclick="openAddPost()">+ 글 추가</button>
+    </div>
+
+    <div id="seriesList">
+      <div class="series-block">
+        <div class="series-hd" onclick="toggleSeries(this)">
+          <div class="series-hd-l"><span class="status-dot s-pub"></span><div class="series-name">Nervous System</div><span class="badge badge-g" style="margin-left:.5rem;">14편 완료</span></div>
+          <span style="font-size:.65rem;color:var(--muted);font-family:'JetBrains Mono',monospace;">▼</span>
+        </div>
+        <div class="series-body">
+          <div id="ns-posts"></div>
+        </div>
+      </div>
+      <div class="series-block">
+        <div class="series-hd" onclick="toggleSeries(this)">
+          <div class="series-hd-l"><span class="status-dot s-pub"></span><div class="series-name">Urinary & Renal</div><span class="badge badge-g" style="margin-left:.5rem;">9편 완료</span></div>
+          <span style="font-size:.65rem;color:var(--muted);font-family:'JetBrains Mono',monospace;">▼</span>
+        </div>
+        <div class="series-body">
+          <div class="post-row"><span class="post-num">01</span><span class="post-title">신장 기초 — BUN, Creatinine, GFR</span><span class="badge badge-g">발행</span><span style="font-size:.65rem;color:var(--muted);">2026.04.25</span><button class="btn btn-sm">편집</button></div>
+          <div class="post-row"><span class="post-num">02</span><span class="post-title">Urine Analysis 심화</span><span class="badge badge-g">발행</span><span style="font-size:.65rem;color:var(--muted);">2026.04.26</span><button class="btn btn-sm">편집</button></div>
+          <div class="post-row"><span class="post-num">03</span><span class="post-title">Renal Failure — 급성 vs 만성</span><span class="badge badge-g">발행</span><span style="font-size:.65rem;color:var(--muted);">2026.04.27</span><button class="btn btn-sm">편집</button></div>
+        </div>
+      </div>
+      <div class="series-block">
+        <div class="series-hd" onclick="toggleSeries(this)">
+          <div class="series-hd-l"><span class="status-dot s-pub"></span><div class="series-name">Pharmacology</div><span class="badge badge-g" style="margin-left:.5rem;">10편 완료</span></div>
+          <span style="font-size:.65rem;color:var(--muted);font-family:'JetBrains Mono',monospace;">▼</span>
+        </div>
+        <div class="series-body">
+          <div class="post-row"><span class="post-num">01</span><span class="post-title">Drug Suffixes — 약 이름 끝을 보면 계열이 보인다</span><span class="badge badge-g">발행</span><span style="font-size:.65rem;color:var(--muted);">2026.04.11</span><button class="btn btn-sm">편집</button></div>
+          <div class="post-row"><span class="post-num">02</span><span class="post-title">Pharmacokinetics — ADME</span><span class="badge badge-g">발행</span><span style="font-size:.65rem;color:var(--muted);">2026.04.12</span><button class="btn btn-sm">편집</button></div>
+        </div>
+      </div>
+      <div class="series-block">
+        <div class="series-hd" onclick="toggleSeries(this)">
+          <div class="series-hd-l"><span class="status-dot s-draft"></span><div class="series-name">Cardiovascular</div><span class="badge badge-o" style="margin-left:.5rem;">준비중</span></div>
+          <span style="font-size:.65rem;color:var(--muted);font-family:'JetBrains Mono',monospace;">▼</span>
+        </div>
+        <div class="series-body">
+          <div class="post-row" style="opacity:.5;"><span class="post-num">01</span><span class="post-title">심혈관계 기초 — 예정</span><span class="badge badge-o">예정</span><span style="font-size:.65rem;color:var(--muted);">미정</span><button class="btn btn-sm">추가</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CALENDAR ===== -->
+  <div class="page" id="page-calendar">
+    <div class="sec-hd">
+      <div class="sec-t" id="calTitle">2026년 5월</div>
+      <div style="display:flex;gap:.5rem;align-items:center;">
+        <button class="btn btn-sm" onclick="prevMonth()">← 이전</button>
+        <button class="btn btn-sm" onclick="nextMonth()">다음 →</button>
+        <button class="btn btn-sm btn-primary" onclick="openAddSched()">+ 예약 추가</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:.5rem;margin-bottom:1rem;">
+      <span class="badge badge-y">티스토리 예약</span>
+      <span class="badge badge-b">네이버 발행</span>
+    </div>
+    <div class="cal-grid" id="calGrid">
+      <div class="cal-hd">일</div><div class="cal-hd">월</div><div class="cal-hd">화</div>
+      <div class="cal-hd">수</div><div class="cal-hd">목</div><div class="cal-hd">금</div><div class="cal-hd">토</div>
+    </div>
+    <div class="tbl-wrap" style="margin-top:1.5rem;">
+      <table class="tbl">
+        <thead><tr><th>날짜</th><th>글 제목</th><th>채널</th><th>상태</th></tr></thead>
+        <tbody id="schedList"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== CHECKLIST ===== -->
+  <div class="page" id="page-checklist">
+    <div class="sec-hd"><div class="sec-t">발행 전 자가점검</div><div class="sec-sub">모든 항목 체크 후 발행</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+      <div>
+        <div class="check-list">
+          <div class="check-sec"><div class="check-sec-hd">// 저작권</div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">SimpleNursing Memory Trick 표현 없음</div><span class="cr-tag badge-r">필수</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">PDF 문장 직접 복사 없음</div><span class="cr-tag badge-r">필수</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">수치·약물명만 사용, 문장 재구성</div><span class="cr-tag badge-r">필수</span></div>
+          </div>
+          <div class="check-sec"><div class="check-sec-hd">// 문체·형식</div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">ICU 임상 도입부로 시작</div><span class="cr-tag badge-o">필수</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">한다/이다 간결체 전체 적용</div><span class="cr-tag badge-o">필수</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">이모지 없음 (⚠️🔒 제외)</div><span class="cr-tag badge-o">필수</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">"안녕하세요" 없음</div><span class="cr-tag badge-o">필수</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">코드블록 없음</div><span class="cr-tag badge-o">필수</span></div>
+          </div>
+          <div class="check-sec"><div class="check-sec-hd">// 콘텐츠 구조</div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">연습문제 최소 3개 (영문+한글 병기)</div><span class="cr-tag badge-b">필수</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">정답 + 해설 포함</div><span class="cr-tag badge-b">필수</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">"시험에서 이렇게 나온다" 섹션</div><span class="cr-tag badge-b">필수</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">Self Remove's Clinical TIP</div><span class="cr-tag badge-b">필수</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">다음 글 예고 포함</div><span class="cr-tag badge-b">필수</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">면책조항 + 저작권 고지</div><span class="cr-tag badge-b">필수</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">내부 링크 최소 2개</div><span class="cr-tag badge-b">필수</span></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="check-list">
+          <div class="check-sec"><div class="check-sec-hd">// SEO</div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">제목에 핵심 키워드 포함</div><span class="cr-tag badge-p">SEO</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">태그 10개 설정 완료</div><span class="cr-tag badge-p">SEO</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">카테고리 정확히 설정</div><span class="cr-tag badge-p">SEO</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">글자수 2,000자 이상</div><span class="cr-tag badge-p">SEO</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">썸네일 설정</div><span class="cr-tag badge-p">SEO</span></div>
+          </div>
+          <div class="check-sec"><div class="check-sec-hd">// 발행 후</div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">서치콘솔 URL 색인 요청</div><span class="cr-tag badge-g">발행후</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">비로그인 상태 노출 확인</div><span class="cr-tag badge-g">발행후</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">내부 링크 클릭 정상 확인</div><span class="cr-tag badge-g">발행후</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">모바일 화면 확인</div><span class="cr-tag badge-g">발행후</span></div>
+            <div class="check-row" onclick="toggleCheck(this)"><div class="chk"></div><div class="cr-text">네이버 요약본 발행 (다음날 10:00)</div><span class="cr-tag badge-b">네이버</span></div>
+          </div>
+        </div>
+        <button class="btn" style="width:100%;margin-top:.5rem;" onclick="resetChecks()">체크 초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== REVENUE ===== -->
+  <div class="page" id="page-revenue">
+    <div class="sec-hd"><div class="sec-t">수익 추적 & 로드맵</div><div class="sec-sub">목표: 월 100만원</div></div>
+    <div class="grid3" style="margin-bottom:1.5rem;">
+      <div class="card"><div class="c-label">현재 월 수익</div><div class="c-val" style="color:var(--red)">0원</div></div>
+      <div class="card"><div class="c-label">3개월 목표</div><div class="c-val" style="font-size:1.2rem;color:var(--orange)">10~25만</div></div>
+      <div class="card"><div class="c-label">12개월 목표</div><div class="c-val" style="font-size:1.2rem;color:var(--green)">100만+</div></div>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>수익 채널</th><th>상태</th><th>시작 시점</th><th>3개월</th><th>6개월</th><th>12개월</th><th>조건</th></tr></thead>
+        <tbody>
+          <tr><td><strong>애드센스</strong></td><td><span class="badge badge-o">심사중</span></td><td>승인 즉시</td><td style="color:var(--orange)">3~5만</td><td>8~12만</td><td style="color:var(--green)">15~20만</td><td style="color:var(--muted);font-size:.7rem;">트래픽 증가 필수</td></tr>
+          <tr><td><strong>네이버 애드포스트</strong></td><td><span class="badge badge-o">준비중</span></td><td>개설 90일+50편</td><td style="color:var(--muted)">0</td><td>3~5만</td><td>8~12만</td><td style="color:var(--muted);font-size:.7rem;">글 50편 달성 필요</td></tr>
+          <tr><td><strong>전자책</strong></td><td><span class="badge badge-r">미출시</span></td><td>8월 목표</td><td style="color:var(--muted)">0</td><td>15~25만</td><td style="color:var(--green)">30~40만</td><td style="color:var(--muted);font-size:.7rem;">NCSBN 재구성 후</td></tr>
+          <tr><td><strong>유료 스터디</strong></td><td><span class="badge badge-r">미개설</span></td><td>9월 목표</td><td style="color:var(--muted)">0</td><td>10~20만</td><td>15~25만</td><td style="color:var(--muted);font-size:.7rem;">팬 형성 후</td></tr>
+          <tr><td><strong>강의 (클래스101)</strong></td><td><span class="badge badge-r">기획중</span></td><td>11월 목표</td><td style="color:var(--muted)">0</td><td style="color:var(--muted)">0</td><td style="color:var(--green)">20~35만</td><td style="color:var(--muted);font-size:.7rem;">전자책 검증 후</td></tr>
+          <tr style="background:var(--s2);"><td><strong>합계 예측</strong></td><td></td><td></td><td style="color:var(--orange);font-weight:700;">3~5만</td><td style="color:var(--blue);font-weight:700;">36~62만</td><td style="color:var(--green);font-weight:700;">88~132만</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="sec-hd" style="margin-top:1.5rem;"><div class="sec-t">수익 기록</div><button class="btn btn-primary btn-sm" onclick="openAddRevenue()">+ 수익 추가</button></div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>날짜</th><th>채널</th><th>금액</th><th>메모</th></tr></thead>
+        <tbody id="revenueList"><tr><td colspan="4" style="text-align:center;color:var(--muted);padding:2rem;">아직 수익이 없습니다. 곧 생깁니다!</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== SETTINGS ===== -->
+  <div class="page" id="page-settings">
+    <div class="sec-hd"><div class="sec-t">설정</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+      <div>
+        <div class="tbl-wrap" style="margin-bottom:1.5rem;">
+          <div style="padding:.8rem 1rem;border-bottom:1px solid var(--border);font-size:.72rem;font-family:'JetBrains Mono',monospace;color:var(--muted);">// 블로그 정보</div>
+          <div style="padding:1rem;">
+            <div class="form-row full" style="margin-bottom:.8rem;"><div class="form-group"><label class="form-label">블로그 URL</label><input type="text" class="form-input" value="https://selfremove.tistory.com" id="setBlogUrl"/></div></div>
+            <div class="form-row full" style="margin-bottom:.8rem;"><div class="form-group"><label class="form-label">네이버 블로그 URL</label><input type="text" class="form-input" placeholder="https://blog.naver.com/..." id="setNaverUrl"/></div></div>
+            <div class="form-row" style="margin-bottom:.8rem;">
+              <div class="form-group"><label class="form-label">총 발행 글 수</label><input type="number" class="form-input" id="setTotalPosts" value="67"/></div>
+              <div class="form-group"><label class="form-label">월 방문자</label><input type="text" class="form-input" id="setMonthlyVisit" value="1,046"/></div>
+            </div>
+            <div class="form-row full" style="margin-bottom:.8rem;">
+              <div class="form-group"><label class="form-label">애드센스 상태</label>
+                <select class="form-input" id="setAdsense">
+                  <option value="waiting" selected>심사중</option>
+                  <option value="approved">승인됨</option>
+                  <option value="rejected">거절됨</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="saveSettings()">설정 저장</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="tbl-wrap" style="margin-bottom:1.5rem;">
+          <div style="padding:.8rem 1rem;border-bottom:1px solid var(--border);font-size:.72rem;font-family:'JetBrains Mono',monospace;color:var(--muted);">// API 설정</div>
+          <div style="padding:1rem;">
+            <div class="form-group" style="margin-bottom:.8rem;"><label class="form-label">Anthropic API 키</label><input type="password" class="form-input" id="setApiKey" placeholder="sk-ant-api03-..."/></div>
+            <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.8rem;"><input type="checkbox" id="setSave" checked style="accent-color:var(--accent);"><label style="font-size:.7rem;color:var(--muted);">브라우저에 저장</label></div>
+            <button class="btn btn-primary" onclick="saveApiFromSettings()">API 키 저장</button>
+            <button class="btn" style="margin-left:.5rem;" onclick="showOverlay()">키 재입력</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <div style="padding:.8rem 1rem;border-bottom:1px solid var(--border);font-size:.72rem;font-family:'JetBrains Mono',monospace;color:var(--muted);">// 데이터</div>
+          <div style="padding:1rem;">
+            <button class="btn" onclick="exportData()" style="margin-right:.5rem;">데이터 내보내기</button>
+            <button class="btn" onclick="importData()">데이터 가져오기</button>
+            <input type="file" id="importFile" accept=".json" style="display:none;" onchange="doImport(this)">
+            <div style="font-size:.68rem;color:var(--muted);margin-top:.7rem;">체크리스트, 수익 기록, 설정을 JSON으로 저장/불러오기</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODALS -->
+<div class="modal-bg" id="modalAdd">
+  <div class="modal">
+    <div class="modal-hd"><div class="modal-t" id="modalTitle">글 추가</div><button class="modal-cls" onclick="closeModal('modalAdd')">×</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-ft"><button class="btn" onclick="closeModal('modalAdd')">취소</button><button class="btn btn-primary" onclick="saveModal()">저장</button></div>
+  </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif"></div>
+
+<script>
+// ========== API KEY ==========
+let API_KEY = '';
+let isGen = false;
+let outTexts = {main:'',canva:'',check:''};
+let curOT = 'main';
+let settings = {};
+let revenues = [];
+let schedules = [];
+let calYear = 2026, calMonth = 4; // 0-indexed month
+
+window.addEventListener('load', () => {
+  const k = localStorage.getItem('sr_api_key');
+  if (k) { API_KEY = k; document.getElementById('overlay').classList.add('hide'); updateApiDot(true); }
+  loadSettings();
+  renderCalendar();
+  renderNSPosts();
+  animRevBars();
+});
+
+function saveKey() {
+  const k = document.getElementById('apiInp').value.trim();
+  if (!k.startsWith('sk-ant')) { alert('올바른 키를 입력해주세요.'); return; }
+  API_KEY = k;
+  if (document.getElementById('saveK').checked) localStorage.setItem('sr_api_key', k);
+  document.getElementById('overlay').classList.add('hide');
+  updateApiDot(true);
+  notify('API 키가 저장됐습니다.');
+}
+
+function showOverlay() { document.getElementById('overlay').classList.remove('hide'); }
+function updateApiDot(ok) {
+  const d = document.getElementById('apiDot');
+  d.style.background = ok ? 'var(--green)' : 'var(--red)';
+}
+
+// ========== NAV ==========
+function nav(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ========== GENERATOR ==========
+const GSYS = `당신은 Self Remove 블로그(selfremove.tistory.com)의 전문 콘텐츠 작성 AI다.
+ICU 3년차 간호사의 임상 경험 기반 NCLEX 합격 전략 블로그다.
+절대 준수: 한다/이다 간결체 / "안녕하세요" 금지 / 이모지 금지(⚠️🔒제외) / 코드블록 금지
+구조: ICU임상도입부→본문→시험에서이렇게나온다→연습문제(영문+한글3개이상)→ClinicalTIP→다음글예고→⚠️면책→🔒저작권→태그10개
+연습문제: 영문원문+한글해석 병기, 정답+해설 포함
+저작권금지: SimpleNursing Memory Trick 표현 모두 배제`;
+
+let gActiveTags = ['임상도입부','병태생리','증상','진단','간호중재','약물','연습문제','시험포인트','ClinicalTIP'];
+
+function gmode(m, btn) {
+  ['gNew','gEdit','gCheck'].forEach(id => document.getElementById(id).style.display='none');
+  document.getElementById('g'+m.charAt(0).toUpperCase()+m.slice(1)).style.display='block';
+  document.querySelectorAll('#genModeTabs button').forEach(b=>{ b.style.color='var(--muted)'; b.style.borderBottomColor='transparent'; });
+  btn.style.color='var(--accent)'; btn.style.borderBottomColor='var(--accent)';
+}
+
+function switchOT(tab, btn) {
+  curOT = tab;
+  document.querySelectorAll('#page-generator .nav-item').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  ['outMain','outCanvaDiv','outCheckDiv'].forEach(id => document.getElementById(id).style.display='none');
+  if(tab==='main') document.getElementById('outMain').style.display=outTexts.main?'block':'none';
+  else if(tab==='canva') document.getElementById('outCanvaDiv').style.display='block';
+  else document.getElementById('outCheckDiv').style.display='block';
+}
+
+async function callAPI(sys, msg, loadMsgs=[]) {
+  if (!API_KEY) { showOverlay(); throw new Error('API 키 없음'); }
+  let i=0; const msgs=loadMsgs.length?loadMsgs:['GENERATING...','WRITING...'];
+  const iv = setInterval(()=>{ document.getElementById('ldTxt').textContent=msgs[i++%msgs.length]; },1100);
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:4000,system:sys,messages:[{role:'user',content:msg}]})
+    });
+    clearInterval(iv);
+    const d=await r.json();
+    if(d.error) throw new Error(d.error.message);
+    return d.content[0].text;
+  } catch(e){clearInterval(iv);throw e;}
+}
+
+function typeStr(text, el, done) {
+  el.textContent=''; el.style.display='block';
+  const cur=document.createElement('span'); cur.className='cur'; el.appendChild(cur);
+  let i=0;
+  const iv=setInterval(()=>{
+    if(i<text.length){el.insertBefore(document.createTextNode(text.slice(i,i+12)),cur);i+=12;document.getElementById('outBody').scrollTop=9999;}
+    else{clearInterval(iv);cur.remove();if(done)done();}
+  },8);
+}
+
+async function doGenerate() {
+  if(isGen) return;
+  const topic=document.getElementById('gTopic').value.trim();
+  if(!topic){alert('주제 입력 필수');return;}
+  const content=document.getElementById('gContent').value.trim();
+  const cat=document.getElementById('gCat').value;
+  const type=document.querySelector('input[name="gt"]:checked').value;
+  const extra=document.querySelector('input[name="ge"]:checked').value;
+  const prev=document.getElementById('gPrev').value.trim();
+  const next=document.getElementById('gNext').value.trim();
+
+  isGen=true; setGenBtns(true);
+  document.getElementById('ph2').style.display='none';
+  document.getElementById('outMain').style.display='none';
+  document.getElementById('ldg').classList.add('vis');
+  outTexts={main:'',canva:'',check:''};
+
+  const prompt = type==='naver'
+    ? `주제 "${topic}" 네이버 요약글. 500~800자. 핵심+시험포인트+티스토리유도. ${content?'참고:'+content:''}`
+    : type==='q'
+    ? `주제 "${topic}" NCLEX연습문제5개. 영문+한글병기. 정답+해설. ${content?'참고:'+content:''}`
+    : `주제:${topic}\n카테고리:${cat}\n${content?'참고:\n'+content+'\n':''}${prev?'이전글:'+prev+'\n':''}${next?'다음글:'+next+'\n':''}\nSelf Remove 블로그 전체 글 완성도 있게 작성.`;
+
+  try {
+    const r=await callAPI(GSYS,prompt,['ANALYZING...','WRITING CONTENT...','ADDING EXERCISES...','FINALIZING...']);
+    outTexts.main=r;
+    document.getElementById('ldg').classList.remove('vis');
+    typeStr(r,document.getElementById('outMain'),()=>{
+      document.getElementById('outTok').textContent=`~${Math.ceil(r.length/4)} tokens`;
+      setGenBtns(false);
+    });
+    if(extra==='canva'||extra==='both'){document.getElementById('otCanva').style.display='block';await doCanvaGen(topic,cat);}
+    notify('글 생성 완료!');
+  } catch(e){
+    document.getElementById('ldg').classList.remove('vis');
+    document.getElementById('outMain').textContent='오류: '+e.message;
+    document.getElementById('outMain').style.display='block';
+    setGenBtns(false);
+    notify('생성 오류: '+e.message,'error');
+  }
+  isGen=false;
+}
+
+async function doEdit() {
+  if(isGen) return;
+  const txt=document.getElementById('gEditTxt').value.trim();
+  if(!txt){alert('수정할 글을 붙여넣어 주세요.');return;}
+  const etype=document.querySelector('input[name="et"]:checked').value;
+  const inst=document.getElementById('gEditInst').value.trim();
+  const prompt=`다음 글을 Self Remove 기준으로 수정.\n수정유형:${etype==='full'?'전체리라이팅':etype==='style'?'문체만':'내용보강'}\n${inst?'추가지시:'+inst+'\n':''}\n원본:\n---\n${txt}\n---\n수정완성본출력.`;
+  isGen=true; setGenBtns(true);
+  document.getElementById('ph2').style.display='none';
+  document.getElementById('outMain').style.display='none';
+  document.getElementById('ldg').classList.add('vis');
+  try {
+    const r=await callAPI(GSYS,prompt,['READING...','FIXING STYLE...','ADDING CONTENT...','FINALIZING...']);
+    outTexts.main=r;
+    document.getElementById('ldg').classList.remove('vis');
+    typeStr(r,document.getElementById('outMain'),()=>{setGenBtns(false);});
+    document.getElementById('otCheck').style.display='block';
+    await doCheckRun(r);
+    notify('수정 완료!');
+  } catch(e){
+    document.getElementById('ldg').classList.remove('vis');
+    document.getElementById('outMain').textContent='오류: '+e.message;
+    document.getElementById('outMain').style.display='block';
+    setGenBtns(false);
+  }
+  isGen=false;
+}
+
+async function doCheck() {
+  if(isGen) return;
+  const txt=document.getElementById('gCheckTxt').value.trim();
+  if(!txt){alert('점검할 글을 붙여넣어 주세요.');return;}
+  isGen=true; document.getElementById('cBtn').disabled=true;
+  document.getElementById('ph2').style.display='none';
+  document.getElementById('ldg').classList.add('vis');
+  try {
+    await doCheckRun(txt);
+    document.getElementById('ldg').classList.remove('vis');
+    document.getElementById('otCheck').style.display='block';
+    switchOT('check',document.getElementById('otCheck'));
+  } catch(e){document.getElementById('ldg').classList.remove('vis');notify('오류: '+e.message,'error');}
+  isGen=false; document.getElementById('cBtn').disabled=false;
+}
+
+async function doCheckRun(text) {
+  const p=`다음 Self Remove 글 점검. JSON만 응답.\n{"score":숫자,"items":[{"id":"","status":"ok|warn|fail","title":"","detail":""}]}\n점검:저작권(SimpleNursing없는지),문체(합니다없는지),이모지(본문에없는지),인사말(안녕없는지),임상도입부(ICU장면),연습문제(영문+한글3개이상),시험포인트("시험에서"),ClinicalTIP,면책조항(⚠️),저작권고지(🔒),태그(10개),글자수(2000이상),다음글예고\n\n글:\n---\n${text.slice(0,3000)}`;
+  try {
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:p}]})});
+    const d=await r.json();
+    const raw=d.content[0].text.trim().replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+    renderCheckRes(JSON.parse(raw));
+  } catch(e){renderCheckFb(text);}
+}
+
+function renderCheckRes(res) {
+  const div=document.getElementById('outCheckDiv');
+  const score=res.score||0;
+  const sc=score>=80?'var(--green)':score>=60?'var(--orange)':'var(--red)';
+  const sl=score>=80?'통과 — 발행 가능':score>=60?'주의 — 수정 권장':'수정 필요';
+  div.innerHTML=`<div style="background:var(--surface);border:1px solid var(--border);padding:1rem 1.2rem;margin-bottom:1rem;display:flex;align-items:center;gap:1.2rem;"><div><div style="font-family:'JetBrains Mono',monospace;font-size:2rem;font-weight:700;color:${sc}">${score}</div><div style="font-size:.65rem;color:var(--muted);">/ 100점</div></div><div style="flex:1;"><div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden;"><div style="height:100%;width:${score}%;background:${sc};border-radius:3px;"></div></div><div style="font-size:.7rem;color:${sc};margin-top:.4rem;font-family:'JetBrains Mono',monospace;">${sl}</div></div></div><div style="background:var(--surface);border:1px solid var(--border);">${(res.items||[]).map(it=>`<div style="display:flex;align-items:flex-start;gap:.6rem;padding:.55rem .9rem;border-bottom:1px solid var(--border);"><div style="width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.62rem;flex-shrink:0;background:${it.status==='ok'?'rgba(74,222,128,.15)':it.status==='warn'?'rgba(251,146,60,.15)':'rgba(255,107,107,.15)'};color:${it.status==='ok'?'var(--green)':it.status==='warn'?'var(--orange)':'var(--red)'};">${it.status==='ok'?'✓':it.status==='warn'?'!':'✗'}</div><div><strong style="font-size:.75rem;">${it.title||it.id}</strong><div style="font-size:.67rem;color:var(--muted);margin-top:.15rem;">${it.detail||''}</div></div></div>`).join('')}</div>`;
+  div.style.display='block';
+  outTexts.check=JSON.stringify(res,null,2);
+}
+
+function renderCheckFb(text) {
+  const checks=[
+    {l:'인사말 제거',ok:!text.includes('안녕하세요')},
+    {l:'한다/이다 간결체',ok:!text.includes('입니다.')&&!text.includes('합니다.')},
+    {l:'연습문제 있음',ok:text.includes('정답:')},
+    {l:'시험 포인트',ok:text.includes('시험에서')},
+    {l:'면책조항',ok:text.includes('⚠️')},
+    {l:'저작권 고지',ok:text.includes('🔒')},
+    {l:'글자수 2000자+',ok:text.length>=2000,d:text.length+'자'},
+    {l:'Clinical TIP',ok:text.includes('Clinical TIP')},
+  ];
+  renderCheckRes({score:Math.round(checks.filter(c=>c.ok).length/checks.length*100),items:checks.map(c=>({id:c.l,title:c.l,status:c.ok?'ok':'fail',detail:c.d||''}))});
+}
+
+async function doCanvaGen(topic, cat) {
+  const p=`"${topic}" Canva 썸네일 프롬프트. 카테고리:${cat}. JSON만:\n{"mainPrompt":"영문프롬프트","altPrompt":"대안프롬프트","color":"HEX","colorName":"색상명","textLayout":"배치가이드"}`;
+  try {
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,messages:[{role:'user',content:p}]})});
+    const d=await r.json();
+    const raw=d.content[0].text.trim().replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+    const res=JSON.parse(raw);
+    const div=document.getElementById('outCanvaDiv');
+    div.innerHTML=`<div style="display:flex;flex-direction:column;gap:.8rem;"><div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);padding:1rem;"><div style="font-size:.72rem;font-weight:700;margin-bottom:.4rem;display:flex;justify-content:space-between;">메인 이미지 프롬프트 <button class="btn btn-sm" onclick="copyTxt(this.parentElement.nextElementSibling.textContent,this)">복사</button></div><div style="font-size:.73rem;color:var(--muted);line-height:1.7;font-family:'JetBrains Mono',monospace;">${res.mainPrompt||''}</div></div><div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--blue);padding:1rem;"><div style="font-size:.72rem;font-weight:700;margin-bottom:.4rem;display:flex;justify-content:space-between;">대안 프롬프트 <button class="btn btn-sm" onclick="copyTxt(this.parentElement.nextElementSibling.textContent,this)">복사</button></div><div style="font-size:.73rem;color:var(--muted);line-height:1.7;font-family:'JetBrains Mono',monospace;">${res.altPrompt||''}</div></div><div style="background:var(--surface);border:1px solid ${res.color||'var(--green)'};padding:1rem;"><div style="font-size:.72rem;font-weight:700;margin-bottom:.3rem;display:flex;justify-content:space-between;">추천 컬러 <button class="btn btn-sm" onclick="copyTxt('${res.color||''}',this)">HEX 복사</button></div><div style="font-size:.9rem;font-weight:700;color:${res.color||'var(--green)'};">${res.color||''} — ${res.colorName||''}</div></div><div style="background:var(--surface);border:1px solid var(--border);padding:1rem;"><div style="font-size:.72rem;font-weight:700;margin-bottom:.4rem;">텍스트 배치 가이드</div><div style="font-size:.73rem;color:var(--muted);">${res.textLayout||''}</div></div></div>`;
+    outTexts.canva=res.mainPrompt||'';
+  } catch(e){document.getElementById('outCanvaDiv').innerHTML='<div style="color:var(--muted);padding:1rem;">Canva 생성 오류</div>';}
+  document.getElementById('outCanvaDiv').style.display='block';
+}
+
+function setGenBtns(dis) {
+  ['gBtn','eBtn','cBtn'].forEach(id=>{const el=document.getElementById(id);if(el){el.disabled=dis;el.textContent=dis?'생성중...':(id==='gBtn'?'글 생성 시작 →':id==='eBtn'?'수정 시작 →':'자가점검 시작 →');}});
+  document.getElementById('cpyBtn').disabled=dis;
+  document.getElementById('clrBtn').disabled=dis;
+}
+
+function copyMain() {
+  const text = curOT==='canva'?outTexts.canva:curOT==='check'?outTexts.check:outTexts.main;
+  navigator.clipboard.writeText(text||document.getElementById('outMain').textContent).then(()=>notify('복사됐습니다!'));
+}
+
+function copyTxt(text,btn){navigator.clipboard.writeText(text).then(()=>{const o=btn.textContent;btn.textContent='복사됨!';btn.style.color='var(--green)';setTimeout(()=>{btn.textContent=o;btn.style.color='';},1400);});}
+
+function clearGen(){
+  outTexts={main:'',canva:'',check:''};
+  ['outMain','outCanvaDiv','outCheckDiv'].forEach(id=>{const el=document.getElementById(id);el.textContent='';el.style.display='none';});
+  document.getElementById('ph2').style.display='flex';
+  document.getElementById('otCanva').style.display='none';
+  document.getElementById('otCheck').style.display='none';
+  document.getElementById('cpyBtn').disabled=true;
+  document.getElementById('clrBtn').disabled=true;
+  document.getElementById('outTok').textContent='';
+}
+
+// ========== CHECKLIST ==========
+function toggleCheck(el) { el.classList.toggle('done'); if(el.classList.contains('done'))el.querySelector('.chk').textContent='✓'; else el.querySelector('.chk').textContent=''; }
+function resetChecks() { document.querySelectorAll('.check-row.done').forEach(r=>{r.classList.remove('done');r.querySelector('.chk').textContent='';}); }
+
+// ========== CALENDAR ==========
+let calSchedules = [
+  {date:'2026-05-03',title:'신경계 기초 — CNS/PNS/GCS',type:'tistory'},
+  {date:'2026-05-04',title:'두부 손상 & 혈종',type:'tistory'},
+  {date:'2026-05-05',title:'뇌압 상승 ICP',type:'tistory'},
+  {date:'2026-05-06',title:'뇌졸중 CVA',type:'tistory'},
+  {date:'2026-05-07',title:'뇌수막염 Meningitis',type:'tistory'},
+  {date:'2026-05-08',title:'발작 Seizures',type:'tistory'},
+  {date:'2026-05-09',title:'척수 손상 SCI',type:'tistory'},
+  {date:'2026-05-10',title:'치매 vs 섬망',type:'tistory'},
+  {date:'2026-05-11',title:'알츠하이머',type:'tistory'},
+  {date:'2026-05-12',title:'파킨슨병',type:'tistory'},
+  {date:'2026-05-13',title:'다발성 경화증 MS',type:'tistory'},
+  {date:'2026-05-14',title:'중증 근무력증 MG',type:'tistory'},
+  {date:'2026-05-15',title:'길랭-바레 GBS',type:'tistory'},
+  {date:'2026-05-16',title:'ALS & 뇌종양',type:'tistory'},
+];
+
+function renderCalendar() {
+  const grid = document.getElementById('calGrid');
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const today = new Date();
+  document.getElementById('calTitle').textContent = `${calYear}년 ${calMonth+1}월`;
+  while(grid.children.length > 7) grid.removeChild(grid.lastChild);
+  for(let i=0;i<firstDay;i++){const d=document.createElement('div');d.className='cal-day other';grid.appendChild(d);}
+  for(let d=1;d<=daysInMonth;d++){
+    const cell=document.createElement('div');
+    const dateStr=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    cell.className='cal-day'+(today.getFullYear()===calYear&&today.getMonth()===calMonth&&today.getDate()===d?' today':'');
+    cell.innerHTML=`<div class="cal-num">${d}</div>`;
+    calSchedules.filter(s=>s.date===dateStr).forEach(s=>{
+      const p=document.createElement('div');
+      p.className='cal-post'+(s.type==='naver'?' naver':'');
+      p.textContent=s.title;
+      cell.appendChild(p);
+    });
+    grid.appendChild(cell);
+  }
+  renderSchedList();
+}
+
+function renderSchedList() {
+  const tbody=document.getElementById('schedList');
+  const monthStr=`${calYear}-${String(calMonth+1).padStart(2,'0')}`;
+  const filtered=calSchedules.filter(s=>s.date.startsWith(monthStr)).sort((a,b)=>a.date.localeCompare(b.date));
+  tbody.innerHTML=filtered.length?filtered.map(s=>`<tr><td style="font-family:'JetBrains Mono',monospace;font-size:.72rem;">${s.date}</td><td>${s.title}</td><td><span class="badge ${s.type==='tistory'?'badge-y':'badge-b'}">${s.type==='tistory'?'티스토리':'네이버'}</span></td><td><span class="badge badge-g">예약</span></td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:1.5rem;">이달 예약 없음</td></tr>';
+}
+
+function prevMonth(){calMonth--;if(calMonth<0){calMonth=11;calYear--;}renderCalendar();}
+function nextMonth(){calMonth++;if(calMonth>11){calMonth=0;calYear++;}renderCalendar();}
+function openAddSched(){
+  document.getElementById('modalTitle').textContent='발행 예약 추가';
+  document.getElementById('modalBody').innerHTML=`<div class="form-row full" style="margin-bottom:.8rem;"><div class="form-group"><label class="form-label">날짜 *</label><input type="date" class="form-input" id="mDate" value="${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(new Date().getDate()).padStart(2,'0')}"/></div></div><div class="form-row full" style="margin-bottom:.8rem;"><div class="form-group"><label class="form-label">글 제목 *</label><input type="text" class="form-input" id="mTitle" placeholder="글 제목..."/></div></div><div class="form-row" style="margin-bottom:.8rem;"><div class="form-group"><label class="form-label">채널</label><select class="form-input" id="mType"><option value="tistory">티스토리</option><option value="naver">네이버</option></select></div></div>`;
+  document.getElementById('modalAdd').classList.add('open');
+  window._modalSave=()=>{const dt=document.getElementById('mDate').value,ttl=document.getElementById('mTitle').value,tp=document.getElementById('mType').value;if(!dt||!ttl){alert('날짜와 제목을 입력해주세요.');return;}calSchedules.push({date:dt,title:ttl,type:tp});renderCalendar();closeModal('modalAdd');notify('예약이 추가됐습니다.');};
+}
+
+// ========== POSTS ==========
+function toggleSeries(hd){hd.nextElementSibling.classList.toggle('open');}
+function renderNSPosts(){
+  const posts=[
+    '신경계 기초 — CNS·PNS·GCS','두부 손상 & 혈종','뇌압 상승 ICP','뇌졸중 CVA',
+    '뇌수막염 Meningitis','발작과 뇌전증','척수 손상 & 자율신경 과반사','치매 vs 섬망',
+    '알츠하이머','파킨슨병','다발성 경화증 MS','중증 근무력증 MG','길랭-바레 GBS','ALS & 뇌종양'
+  ];
+  const dates=['05.03','05.04','05.05','05.06','05.07','05.08','05.09','05.10','05.11','05.12','05.13','05.14','05.15','05.16'];
+  document.getElementById('ns-posts').innerHTML=posts.map((p,i)=>`<div class="post-row"><span class="post-num">${String(i+1).padStart(2,'0')}</span><span class="post-title">${p}</span><span class="badge badge-g">발행</span><span style="font-size:.65rem;color:var(--muted);">2026.${dates[i]}</span><button class="btn btn-sm">편집</button></div>`).join('');
+}
+function openAddPost(){
+  document.getElementById('modalTitle').textContent='글 추가';
+  document.getElementById('modalBody').innerHTML=`<div class="form-row full" style="margin-bottom:.8rem;"><div class="form-group"><label class="form-label">글 제목 *</label><input type="text" class="form-input" id="mPostTitle" placeholder="글 제목..."/></div></div><div class="form-row" style="margin-bottom:.8rem;"><div class="form-group"><label class="form-label">시리즈</label><select class="form-input" id="mSeries"><option>Nervous System</option><option>Urinary & Renal</option><option>Pharmacology</option><option>Blood Thinners</option><option>ABGA</option><option>Cardiovascular</option></select></div><div class="form-group"><label class="form-label">상태</label><select class="form-input" id="mStatus"><option>발행</option><option>예약</option><option>초안</option></select></div></div><div class="form-row" style="margin-bottom:.8rem;"><div class="form-group"><label class="form-label">발행일</label><input type="date" class="form-input" id="mPubDate"/></div></div>`;
+  document.getElementById('modalAdd').classList.add('open');
+  window._modalSave=()=>{notify('글이 추가됐습니다.');closeModal('modalAdd');};
+}
+
+// ========== REVENUE ==========
+function openAddRevenue(){
+  document.getElementById('modalTitle').textContent='수익 추가';
+  document.getElementById('modalBody').innerHTML=`<div class="form-row" style="margin-bottom:.8rem;"><div class="form-group"><label class="form-label">날짜</label><input type="date" class="form-input" id="rDate"/></div><div class="form-group"><label class="form-label">채널</label><select class="form-input" id="rCh"><option>애드센스</option><option>애드포스트</option><option>전자책</option><option>강의</option><option>스터디</option><option>기타</option></select></div></div><div class="form-row" style="margin-bottom:.8rem;"><div class="form-group"><label class="form-label">금액 (원)</label><input type="number" class="form-input" id="rAmt" placeholder="0"/></div></div><div class="form-row full"><div class="form-group"><label class="form-label">메모</label><input type="text" class="form-input" id="rNote" placeholder="메모..."/></div></div>`;
+  document.getElementById('modalAdd').classList.add('open');
+  window._modalSave=()=>{
+    const date=document.getElementById('rDate').value,ch=document.getElementById('rCh').value,amt=document.getElementById('rAmt').value,note=document.getElementById('rNote').value;
+    if(!date||!amt){alert('날짜와 금액 입력 필수');return;}
+    revenues.push({date,ch,amt:parseInt(amt),note});
+    const tbody=document.getElementById('revenueList');
+    if(revenues.length===1) tbody.innerHTML='';
+    tbody.insertAdjacentHTML('afterbegin',`<tr><td style="font-family:'JetBrains Mono',monospace;font-size:.72rem;">${date}</td><td>${ch}</td><td style="font-family:'JetBrains Mono',monospace;color:var(--green);">${parseInt(amt).toLocaleString()}원</td><td style="color:var(--muted);">${note}</td></tr>`);
+    closeModal('modalAdd');notify('수익이 기록됐습니다.');
+  };
+}
+
+// ========== SETTINGS ==========
+function loadSettings(){
+  const s=JSON.parse(localStorage.getItem('sr_settings')||'{}');
+  if(s.blogUrl) document.getElementById('setBlogUrl').value=s.blogUrl;
+  if(s.naverUrl) document.getElementById('setNaverUrl').value=s.naverUrl;
+  if(s.totalPosts){document.getElementById('setTotalPosts').value=s.totalPosts;document.getElementById('statPosts').textContent=s.totalPosts;}
+  if(s.monthlyVisit){document.getElementById('setMonthlyVisit').value=s.monthlyVisit;document.getElementById('statVisit').textContent=s.monthlyVisit;}
+  if(s.adsense){document.getElementById('setAdsense').value=s.adsense;const el=document.getElementById('statAds');el.textContent=s.adsense==='approved'?'승인됨':s.adsense==='rejected'?'거절됨':'심사중';el.style.color=s.adsense==='approved'?'var(--green)':s.adsense==='rejected'?'var(--red)':'var(--orange)';}
+  const k=localStorage.getItem('sr_api_key');
+  if(k){document.getElementById('setApiKey').value=k;updateApiDot(true);}
+}
+
+function saveSettings(){
+  const s={blogUrl:document.getElementById('setBlogUrl').value,naverUrl:document.getElementById('setNaverUrl').value,totalPosts:document.getElementById('setTotalPosts').value,monthlyVisit:document.getElementById('setMonthlyVisit').value,adsense:document.getElementById('setAdsense').value};
+  localStorage.setItem('sr_settings',JSON.stringify(s));
+  document.getElementById('statPosts').textContent=s.totalPosts;
+  document.getElementById('statVisit').textContent=s.monthlyVisit;
+  const el=document.getElementById('statAds');el.textContent=s.adsense==='approved'?'승인됨':s.adsense==='rejected'?'거절됨':'심사중';el.style.color=s.adsense==='approved'?'var(--green)':s.adsense==='rejected'?'var(--red)':'var(--orange)';
+  notify('설정이 저장됐습니다.');
+}
+
+function saveApiFromSettings(){
+  const k=document.getElementById('setApiKey').value.trim();
+  if(!k.startsWith('sk-ant')){alert('올바른 키를 입력해주세요.');return;}
+  API_KEY=k;
+  if(document.getElementById('setSave').checked) localStorage.setItem('sr_api_key',k);
+  updateApiDot(true);
+  notify('API 키가 저장됐습니다.');
+}
+
+function exportData(){
+  const data={settings:JSON.parse(localStorage.getItem('sr_settings')||'{}'),revenues,schedules:calSchedules};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`selfremove_data_${new Date().toISOString().slice(0,10)}.json`;a.click();
+  notify('데이터가 내보내졌습니다.');
+}
+function importData(){document.getElementById('importFile').click();}
+function doImport(input){
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{const d=JSON.parse(e.target.result);if(d.settings)localStorage.setItem('sr_settings',JSON.stringify(d.settings));if(d.revenues)revenues=d.revenues;if(d.schedules){calSchedules=d.schedules;renderCalendar();}loadSettings();notify('데이터를 불러왔습니다.');}
+    catch(err){notify('파일 형식 오류','error');}
+  };
+  reader.readAsText(file);
+}
+
+// ========== MODAL ==========
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function saveModal(){if(window._modalSave) window._modalSave();}
+
+// ========== NOTIFY ==========
+function notify(msg,type=''){
+  const el=document.getElementById('notif');
+  el.textContent=msg;el.className='notif'+(type?' '+type:'');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+// ========== ANIMATION ==========
+function animRevBars(){
+  setTimeout(()=>{
+    const bars=[{w:0,color:'rgba(232,255,71,.3)'},{w:0,color:'rgba(71,200,255,.3)'},{w:0,color:'rgba(167,139,250,.3)'},{w:0,color:'rgba(74,222,128,.3)'},{w:0,color:'rgba(251,146,60,.3)'}];
+    document.querySelectorAll('.rev-bar').forEach((b,i)=>{if(bars[i]) b.style.width=bars[i].w+'%';});
+  },500);
+}
+</script>
+</body>
+</html>
